@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Building2, CheckCircle2, Loader2, ShieldCheck, UserCheck, X, XCircle } from 'lucide-react';
 import ColorBends from './core/ColorBends';
+import CRTWarp from './core/CRTWarp';
 import { TextLoop } from './core/text-loop';
 import { DealFlowProcessSection } from './DealFlowProcessSection';
 
@@ -340,6 +341,34 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           </div>
         </div>
       </main>
+
+      {/* CRTWarp Footer */}
+      <footer className="relative w-full min-h-[260px] sm:min-h-[300px] bg-[#120f17] border-t border-white/10 overflow-hidden flex items-center justify-center">
+        <div className="absolute inset-0 w-full h-full">
+          <CRTWarp
+            color="#c755f7"
+            backgroundColor="#120f17"
+            mask="aperture"
+            curvature={0.25}
+            persistence={0.4}
+          />
+        </div>
+        <div
+          className="pointer-events-none absolute inset-0 bg-[#120f17]/35"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 max-w-4xl mx-auto px-6 py-14 sm:py-16 text-center pointer-events-none space-y-2.5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E9D5FF]/85">
+            DealFlow · ProjectNeil
+          </p>
+          <p className="text-2xl sm:text-4xl font-bold tracking-tight text-white font-display drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]">
+            MADE BY Md Atif Raza
+          </p>
+          <p className="text-sm sm:text-base font-medium tracking-wide text-[#F3E8FF]/90">
+            Developer &amp; Software Engineer
+          </p>
+        </div>
+      </footer>
 
       {/* Sign In / Get Started Authentication Modal */}
       {authModalMode && (
