@@ -1,0 +1,6 @@
+{
+  "name": "DealFlow",
+  "description": "Two-sided B2B matchmaking platform that converts plain-language business needs and offers into structured profiles, enforces hard commercial constraints, and delivers explainable matches and warm connection requests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

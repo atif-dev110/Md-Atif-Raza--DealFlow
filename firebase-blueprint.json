@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "Company": {
+      "title": "Company",
+      "description": "Registered B2B company profile owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "industry": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "employees": {
+          "type": "number"
+        },
+        "yearsActive": {
+          "type": "number"
+        },
+        "certifications": {
+          "type": "array"
+        },
+        "contactSummary": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "industry",
+        "city",
+        "state",
+        "employees",
+        "yearsActive",
+        "certifications",
+        "contactSummary",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "Capability, product, or spare production capacity offered by a company.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "minOrderText": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "minOrderValue": {
+          "type": "number"
+        },
+        "minOrderUnit": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "capacityValue": {
+          "type": "number"
+        },
+        "capacityUnit": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "priceMin": {
+          "type": "number"
+        },
+        "priceMax": {
+          "type": "number"
+        },
+        "priceUnit": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "regionsServed": {
+          "type": "array"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "companyId",
+        "ownerId",
+        "title",
+        "category",
+        "description",
+        "minOrderText",
+        "minOrderUnit",
+        "capacityUnit",
+        "priceUnit",
+        "regionsServed",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "Need": {
+      "title": "Need",
+      "description": "Structured B2B procurement requirement posted by a company.",
+      "type": "object",
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "quantityText": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "quantityValue": {
+          "type": "number"
+        },
+        "quantityUnit": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "budgetMin": {
+          "type": "number"
+        },
+        "budgetMax": {
+          "type": "number"
+        },
+        "budgetUnit": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "requiredCertifications": {
+          "type": "array"
+        },
+        "deliveryRegion": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "companyId",
+        "ownerId",
+        "title",
+        "category",
+        "description",
+        "quantityText",
+        "quantityUnit",
+        "budgetUnit",
+        "requiredCertifications",
+        "deliveryRegion",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "ConnectionRequest": {
+      "title": "ConnectionRequest",
+      "description": "B2B introduction and match explanation sent from one company to another.",
+      "type": "object",
+      "properties": {
+        "senderCompanyId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderCompanyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderIndustry": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "senderLocation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "receiverCompanyId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverCompanyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "receiverIndustry": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "receiverLocation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "senderUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["supplier_for_need", "buyer_for_offer"]
+        },
+        "matchScore": {
+          "type": "number"
+        },
+        "matchedPairLabel": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "matchSummary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "constraintHighlights": {
+          "type": "array"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "rejected"]
+        },
+        "sharedContactOnAccept": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "senderCompanyId",
+        "senderCompanyName",
+        "senderIndustry",
+        "senderLocation",
+        "receiverCompanyId",
+        "receiverCompanyName",
+        "receiverIndustry",
+        "receiverLocation",
+        "senderUid",
+        "receiverUid",
+        "direction",
+        "matchScore",
+        "matchedPairLabel",
+        "matchSummary",
+        "constraintHighlights",
+        "message",
+        "status",
+        "sharedContactOnAccept",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "User-registered company profiles."
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/Offer" },
+      "description": "Structured business offers and spare production capacity."
+    },
+    "/needs/{needId}": {
+      "schema": { "$ref": "#/entities/Need" },
+      "description": "Structured business procurement needs."
+    },
+    "/connectionRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ConnectionRequest" },
+      "description": "Warm B2B connection requests with match rationale and status transitions."
+    }
+  }
+}

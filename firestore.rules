@@ -1,0 +1,264 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidBoundedStringList(arr, maxCount, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxCount
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen));
+    }
+
+    // Validation Blueprint: Company
+    function isValidCompany(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'industry', 'city', 'state',
+          'employees', 'yearsActive', 'certifications',
+          'contactSummary', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'industry', 'city', 'state',
+          'employees', 'yearsActive', 'certifications',
+          'contactSummary', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && data.state is string && data.state.size() >= 1 && data.state.size() <= 60
+        && data.employees is number && data.employees >= 1 && data.employees <= 500000
+        && data.yearsActive is number && data.yearsActive >= 0 && data.yearsActive <= 200
+        && isValidBoundedStringList(data.certifications, 10, 40)
+        && data.contactSummary is string && data.contactSummary.size() <= 220
+        && (data.visibility == 'public' || data.visibility == 'private')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Offer
+    function isValidOffer(data) {
+      return data.keys().hasAll([
+          'companyId', 'ownerId', 'title', 'category', 'description',
+          'minOrderText', 'minOrderUnit', 'capacityUnit', 'priceUnit',
+          'regionsServed', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'ownerId', 'title', 'category', 'description',
+          'minOrderText', 'minOrderValue', 'minOrderUnit',
+          'capacityValue', 'capacityUnit',
+          'priceMin', 'priceMax', 'priceUnit',
+          'regionsServed', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.companyId)
+        && data.companyId.size() <= 64
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.description is string && data.description.size() <= 600
+        && data.minOrderText is string && data.minOrderText.size() <= 80
+        && (!('minOrderValue' in data) || (data.minOrderValue is number && data.minOrderValue > 0))
+        && data.minOrderUnit is string && data.minOrderUnit.size() <= 30
+        && (!('capacityValue' in data) || (data.capacityValue is number && data.capacityValue > 0))
+        && data.capacityUnit is string && data.capacityUnit.size() <= 30
+        && (!('priceMin' in data) || (data.priceMin is number && data.priceMin >= 0))
+        && (!('priceMax' in data) || (data.priceMax is number && data.priceMax >= 0))
+        && data.priceUnit is string && data.priceUnit.size() <= 30
+        && isValidBoundedStringList(data.regionsServed, 10, 60)
+        && (data.visibility == 'public' || data.visibility == 'private')
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: Need
+    function isValidNeed(data) {
+      return data.keys().hasAll([
+          'companyId', 'ownerId', 'title', 'category', 'description',
+          'quantityText', 'quantityUnit', 'budgetUnit',
+          'requiredCertifications', 'deliveryRegion', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'ownerId', 'title', 'category', 'description',
+          'quantityText', 'quantityValue', 'quantityUnit',
+          'budgetMin', 'budgetMax', 'budgetUnit',
+          'requiredCertifications', 'deliveryRegion', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.companyId)
+        && data.companyId.size() <= 64
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.description is string && data.description.size() <= 600
+        && data.quantityText is string && data.quantityText.size() <= 80
+        && (!('quantityValue' in data) || (data.quantityValue is number && data.quantityValue > 0))
+        && data.quantityUnit is string && data.quantityUnit.size() <= 30
+        && (!('budgetMin' in data) || (data.budgetMin is number && data.budgetMin >= 0))
+        && (!('budgetMax' in data) || (data.budgetMax is number && data.budgetMax >= 0))
+        && data.budgetUnit is string && data.budgetUnit.size() <= 30
+        && isValidBoundedStringList(data.requiredCertifications, 10, 40)
+        && data.deliveryRegion is string && data.deliveryRegion.size() <= 60
+        && (data.visibility == 'public' || data.visibility == 'private')
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: ConnectionRequest
+    function isValidConnectionRequest(data) {
+      return data.keys().hasAll([
+          'senderCompanyId', 'senderCompanyName', 'senderIndustry', 'senderLocation',
+          'receiverCompanyId', 'receiverCompanyName', 'receiverIndustry', 'receiverLocation',
+          'senderUid', 'receiverUid', 'direction', 'matchScore',
+          'matchedPairLabel', 'matchSummary', 'constraintHighlights',
+          'message', 'status', 'sharedContactOnAccept', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'senderCompanyId', 'senderCompanyName', 'senderIndustry', 'senderLocation',
+          'receiverCompanyId', 'receiverCompanyName', 'receiverIndustry', 'receiverLocation',
+          'senderUid', 'receiverUid', 'direction', 'matchScore',
+          'matchedPairLabel', 'matchSummary', 'constraintHighlights',
+          'message', 'status', 'sharedContactOnAccept', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.senderCompanyId) && data.senderCompanyId.size() <= 64
+        && data.senderCompanyName is string && data.senderCompanyName.size() >= 1 && data.senderCompanyName.size() <= 120
+        && data.senderIndustry is string && data.senderIndustry.size() <= 80
+        && data.senderLocation is string && data.senderLocation.size() <= 120
+        && isValidId(data.receiverCompanyId) && data.receiverCompanyId.size() <= 64
+        && data.receiverCompanyName is string && data.receiverCompanyName.size() >= 1 && data.receiverCompanyName.size() <= 120
+        && data.receiverIndustry is string && data.receiverIndustry.size() <= 80
+        && data.receiverLocation is string && data.receiverLocation.size() <= 120
+        && isValidId(data.senderUid)
+        && isValidId(data.receiverUid)
+        && (data.direction == 'supplier_for_need' || data.direction == 'buyer_for_offer')
+        && data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 100
+        && data.matchedPairLabel is string && data.matchedPairLabel.size() <= 200
+        && data.matchSummary is string && data.matchSummary.size() <= 400
+        && isValidBoundedStringList(data.constraintHighlights, 6, 120)
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1200
+        && (data.status == 'pending' || data.status == 'accepted' || data.status == 'rejected')
+        && data.sharedContactOnAccept is string && data.sharedContactOnAccept.size() <= 220
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /companies/{companyId} {
+      allow get: if isSignedIn() && isValidId(companyId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(companyId)
+        && isValidCompany(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(companyId)
+        && isValidCompany(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'industry', 'city', 'state', 'employees',
+          'yearsActive', 'certifications', 'contactSummary', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(companyId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /offers/{offerId} {
+      allow get: if isSignedIn() && isValidId(offerId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(offerId)
+        && isValidOffer(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(offerId)
+        && isValidOffer(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().companyId == existing().companyId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'description',
+          'minOrderText', 'minOrderValue', 'minOrderUnit',
+          'capacityValue', 'capacityUnit',
+          'priceMin', 'priceMax', 'priceUnit',
+          'regionsServed'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(offerId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /needs/{needId} {
+      allow get: if isSignedIn() && isValidId(needId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(needId)
+        && isValidNeed(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(needId)
+        && isValidNeed(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().companyId == existing().companyId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'description',
+          'quantityText', 'quantityValue', 'quantityUnit',
+          'budgetMin', 'budgetMax', 'budgetUnit',
+          'requiredCertifications', 'deliveryRegion'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(needId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /connectionRequests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && (existing().senderUid == request.auth.uid || existing().receiverUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (existing().senderUid == request.auth.uid || existing().receiverUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidConnectionRequest(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidConnectionRequest(incoming())
+        && existing().receiverUid == request.auth.uid
+        && existing().status == 'pending'
+        && (incoming().status == 'accepted' || incoming().status == 'rejected')
+        && incoming().senderUid == existing().senderUid
+        && incoming().receiverUid == existing().receiverUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

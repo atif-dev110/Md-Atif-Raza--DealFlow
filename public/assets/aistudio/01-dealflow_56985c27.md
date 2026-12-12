@@ -1,0 +1,106 @@
+# Track 1: DealFlow
+
+**Turn business connections into actual opportunities.**
+
+## 1. Background
+
+Most B2B deals start from a personal network: a referral, a trade fair, or a contact from a previous job. This works until the business needs something outside that network. A manufacturer in Indore who needs a packaging supplier, or a D2C brand that needs a distributor in the south, has three weak options: search engines that return ads, directories with stale listings, or cold outreach with a low reply rate.
+
+Existing B2B directories list companies. They do not tell a business **which** company fits its need, **why** it fits, or **whether it can be trusted**. The work of matching is left to the user.
+
+## 2. Users
+
+| User | What they want | What goes wrong today |
+|------|----------------|-----------------------|
+| **Buyer** (needs a vendor or service provider) | A short list of suppliers who meet the spec, quantity, location and budget | Hours of search, unverified claims, no way to compare |
+| **Seller** (wants clients or distributors) | Qualified leads who need what they sell | Pays for listings that bring irrelevant enquiries |
+| **Collaborator** (wants a partner) | A company with complementary capability | No tool searches for "complement", only for "same category" |
+
+One company is often all three at once. Your data model must allow this.
+
+## 3. The problem in detail
+
+1. **Discovery is limited to the existing network.** Good partners outside it stay invisible.
+2. **Search works on keywords, not on fit.** "Packaging supplier" returns 4,000 results. None are filtered by minimum order quantity, certification, delivery region or capacity.
+3. **Needs and capabilities are described in different words.** A buyer writes "need food-safe pouches, 10k per month". A seller writes "flexible laminate manufacturer, FSSAI compliant". A keyword search misses this match.
+4. **Trust is unknown.** There is no fast way to check if a company is real, active and reliable.
+5. **A match does not become a conversation.** Even with a good match, the first message is hard to write and is often ignored.
+
+## 4. What to build
+
+A platform where a business describes what it **needs** and what it **offers**, and receives ranked, explained matches with other businesses.
+
+### Must have (MVP)
+
+- **Company profile.** Industry, location, size, capabilities (what it offers), requirements (what it needs), and commercial terms such as minimum order quantity, budget range, and regions served.
+- **Structured intake from free text.** The user types a need in plain language. The system extracts structured fields from it.
+- **Two-sided matching.** A match is valid only when A's need fits B's capability. Rank higher when B's need also fits A's capability.
+- **Match explanation.** Each match shows a score and the reasons: which requirement met which capability, and which constraints passed or failed.
+- **Filters.** Location, industry, company size, budget, certification.
+- **Connection request.** One business can send a request to another, with a short generated introduction that the user can edit.
+
+### Stretch
+
+- **Trust score** from verifiable signals: registration data, years active, profile completeness, response rate, reviews.
+- **Opportunity feed.** New matches appear when a new company joins or changes its profile.
+- **Multi-party matches.** For example: manufacturer + logistics partner + distributor for one deal.
+- **Deal pipeline.** Track a match from "requested" to "in discussion" to "closed".
+- **Premium tier.** Show which features are free and which are paid.
+
+## 5. Demo scenario
+
+Your demo must show this story from start to finish:
+
+> **Sharma Foods**, a snack maker in Bhopal, needs a supplier of food-grade printed pouches: 20,000 units per month, delivery in Madhya Pradesh, FSSAI-compliant material. It also has spare production capacity it wants to sell as contract manufacturing.
+>
+> 1. Sharma Foods signs up and enters this in plain language.
+> 2. The system builds a structured profile from the text.
+> 3. The system returns the top matches for the pouch requirement, each with a score and reasons.
+> 4. The system also shows at least one company that needs contract manufacturing, a match for the spare capacity.
+> 5. Sharma Foods sends a connection request with a generated introduction.
+> 6. The other company sees the request and the reason for the match.
+
+## 6. Data
+
+Starter data: [`sample-data/dealflow/companies.json`](../sample-data/dealflow/companies.json). All companies are fictional.
+
+You may:
+
+- Add more synthetic companies. A realistic demo needs 100 or more profiles.
+- Use open company data where the licence allows it.
+
+You must not use real company data taken from sites whose terms prohibit it.
+
+## 7. Constraints
+
+- Matching logic must be **inspectable**. A judge can ask "why is this ranked first?" and get a concrete answer from the product.
+- Hard constraints (region, certification, minimum quantity) must **exclude** a match, not only lower its score.
+- No real contact details of real people.
+
+## 8. Success metrics
+
+Choose at least one and show the number in your demo.
+
+| Metric | How to measure in a hackathon |
+|--------|-------------------------------|
+| **Match precision at 5** | Hand-label 20 test queries. Count how many of the top 5 results are true fits. |
+| **Constraint accuracy** | Percentage of returned matches that pass all hard constraints. Target: 100%. |
+| **Time to first qualified match** | Seconds from signup to the first relevant result. |
+| **Intake accuracy** | Percentage of fields extracted correctly from 20 free-text inputs. |
+
+## 9. Business model
+
+B2B marketplace with premium subscriptions. Your pitch must answer:
+
+- What is free, and what is paid?
+- Who pays: buyers, sellers, or both?
+- How do you solve the **cold start**? A marketplace with 10 companies has no value. Say how you get the first 500.
+- What stops two matched companies from leaving the platform after the first introduction?
+
+## 10. Common traps
+
+- **Building a directory with a search box.** That is the existing problem, not the solution.
+- **One-sided matching.** Matching only on "same industry" ignores complementary need.
+- **A score with no reasons.** Users do not act on a number they cannot check.
+- **Ignoring trust.** A perfect match with a fake company is worth nothing.
+- **Spending the whole event on login and profile forms.** Seed the data and build the matching first.
