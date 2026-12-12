@@ -19,6 +19,10 @@ import { DiscoverMatchesView } from './components/DiscoverMatchesView';
 import { EditableNeedInput, EditableOfferInput } from './components/EditListingModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MatchDetailDrawer } from './components/MatchDetailDrawer';
+import {
+  OnboardingCompanyInput,
+  OnboardingWizardModal,
+} from './components/OnboardingWizardModal';
 import { IntakeSavePayload } from './components/StructuredIntakePanel';
 import { SEED_COMPANIES } from './data/seedCompanies';
 import { runMatchingEngine } from './engine/matcher';
@@ -123,10 +127,15 @@ function DealFlowWorkspace() {
 
   // Live Firestore state (when signed in via Google)
   const [fsCompanies, setFsCompanies] = useState<StoredCompanyDoc[]>([]);
+  const [fsCompaniesLoaded, setFsCompaniesLoaded] = useState(false);
   const [fsOffers, setFsOffers] = useState<CompanyOffer[]>([]);
   const [fsNeeds, setFsNeeds] = useState<CompanyNeed[]>([]);
   const [fsRequests, setFsRequests] = useState<ConnectionRequestRecord[]>([]);
   const [storeError, setStoreError] = useState<Error | null>(null);
+
+  // First-time Google onboarding wizard state
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingEvaluatedUid, setOnboardingEvaluatedUid] = useState<string | null>(null);
 
   // Overlays & toast
   const [inspectedMatch, setInspectedMatch] = useState<MatchCandidate | null>(null);
@@ -197,13 +206,24 @@ function DealFlowWorkspace() {
   useEffect(() => {
     if (!authReady || !uid) {
       setFsCompanies([]);
+      setFsCompaniesLoaded(false);
       setFsOffers([]);
       setFsNeeds([]);
       setFsRequests([]);
+      setOnboardingOpen(false);
+      setOnboardingEvaluatedUid(null);
       return;
     }
 
-    const unsubCompanies = subscribeUserCompanies(uid, setFsCompanies, setStoreError);
+    setFsCompaniesLoaded(false);
+    const unsubCompanies = subscribeUserCompanies(
+      uid,
+      (rows) => {
+        setFsCompanies(rows);
+        setFsCompaniesLoaded(true);
+      },
+      setStoreError
+    );
     const unsubOffers = subscribeUserOffers(uid, setFsOffers, setStoreError);
     const unsubNeeds = subscribeUserNeeds(uid, setFsNeeds, setStoreError);
     const unsubRequests = subscribeConnectionRequests(uid, setFsRequests, setStoreError);
@@ -215,6 +235,31 @@ function DealFlowWorkspace() {
       unsubRequests();
     };
   }, [authReady, uid]);
+
+  // Evaluate first-time onboarding once initial Firestore companies snapshot arrives
+  useEffect(() => {
+    if (!uid || isDemoMode || !fsCompaniesLoaded) return;
+    if (onboardingEvaluatedUid === uid) return;
+
+    setOnboardingEvaluatedUid(uid);
+
+    if (fsCompanies.length > 0) {
+      // Returning user with their own company: default directly to their first company
+      setActiveCompanyId(fsCompanies[0].id);
+      return;
+    }
+
+    let dismissed = false;
+    try {
+      dismissed = localStorage.getItem(`dealflow_onboarding_dismissed_${uid}`) === '1';
+    } catch {
+      dismissed = false;
+    }
+
+    if (!dismissed) {
+      setOnboardingOpen(true);
+    }
+  }, [uid, isDemoMode, fsCompaniesLoaded, fsCompanies, onboardingEvaluatedUid]);
 
   const userCompanies = isDemoMode ? demoState.companies : fsCompanies;
   const userOffers = isDemoMode ? demoState.offers : fsOffers;
@@ -350,12 +395,19 @@ function DealFlowWorkspace() {
     setConnectingMatch(null);
   };
 
-  const handleSaveIntake = async (payload: IntakeSavePayload) => {
+  const handleSaveIntake = async (
+    payload: IntakeSavePayload,
+    overrideCompanyId?: string,
+    overrideCompanyState?: string
+  ) => {
+    const targetCompanyId = overrideCompanyId || activeCompany.id;
+    const targetCompanyState = overrideCompanyState || activeCompany.state;
+
     if (payload.kind === 'need') {
       if (isDemoMode) {
         const newNeed: CompanyNeed = {
           id: makeLocalId('need'),
-          companyId: activeCompany.id,
+          companyId: targetCompanyId,
           ownerId: 'demo-user',
           title: payload.title,
           category: payload.category,
@@ -373,7 +425,7 @@ function DealFlowWorkspace() {
         setDemoState((prev) => ({ ...prev, needs: [newNeed, ...prev.needs] }));
       } else {
         await addNeedToFirestore({
-          companyId: activeCompany.id,
+          companyId: targetCompanyId,
           title: payload.title,
           category: payload.category,
           description: payload.description,
@@ -397,11 +449,11 @@ function DealFlowWorkspace() {
       );
     } else {
       const regions =
-        payload.regionsServed.length > 0 ? payload.regionsServed : [activeCompany.state];
+        payload.regionsServed.length > 0 ? payload.regionsServed : [targetCompanyState];
       if (isDemoMode) {
         const newOffer: CompanyOffer = {
           id: makeLocalId('offer'),
-          companyId: activeCompany.id,
+          companyId: targetCompanyId,
           ownerId: 'demo-user',
           title: payload.title,
           category: payload.category,
@@ -420,7 +472,7 @@ function DealFlowWorkspace() {
         setDemoState((prev) => ({ ...prev, offers: [newOffer, ...prev.offers] }));
       } else {
         await addOfferToFirestore({
-          companyId: activeCompany.id,
+          companyId: targetCompanyId,
           title: payload.title,
           category: payload.category,
           description: payload.description,
@@ -516,31 +568,52 @@ function DealFlowWorkspace() {
     );
   };
 
-  const handleCreateCompany = async (input: {
-    name: string;
-    industry: string;
-    city: string;
-    state: string;
-    employees: number;
-    yearsActive: number;
-    certifications: string[];
-    contactSummary: string;
-  }) => {
+  const handleCreateCompany = async (input: OnboardingCompanyInput): Promise<string> => {
+    let createdId: string;
     if (isDemoMode) {
-      const newId = makeLocalId('comp');
+      createdId = makeLocalId('comp');
       const docItem: StoredCompanyDoc = {
-        id: newId,
+        id: createdId,
         ownerId: 'demo-user',
         ...input,
         visibility: 'public',
       };
       setDemoState((prev) => ({ ...prev, companies: [docItem, ...prev.companies] }));
-      setActiveCompanyId(newId);
+      setActiveCompanyId(createdId);
     } else {
-      const newId = await createCompanyInFirestore(input);
-      setActiveCompanyId(newId);
+      createdId = await createCompanyInFirestore(input);
+      setActiveCompanyId(createdId);
     }
     showToast(`Registered ${input.name}. Add a need or offer to discover matches.`);
+    return createdId;
+  };
+
+  const handleDismissOnboarding = () => {
+    if (uid) {
+      try {
+        localStorage.setItem(`dealflow_onboarding_dismissed_${uid}`, '1');
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setOnboardingOpen(false);
+  };
+
+  const handleCompleteOnboarding = (goToMatches: boolean) => {
+    if (uid) {
+      try {
+        localStorage.setItem(`dealflow_onboarding_dismissed_${uid}`, '1');
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setOnboardingOpen(false);
+    if (goToMatches) {
+      setFilters((prev) => ({ ...prev, tab: 'all' }));
+      setActiveView('matches');
+    } else {
+      setActiveView('dashboard');
+    }
   };
 
   const handleUpdateCompany = async (
@@ -990,7 +1063,9 @@ function DealFlowWorkspace() {
               onUpdateOffer={handleUpdateOffer}
               onDeleteNeed={handleDeleteNeed}
               onDeleteOffer={handleDeleteOffer}
-              onCreateCompany={handleCreateCompany}
+              onCreateCompany={async (input) => {
+                await handleCreateCompany(input);
+              }}
               onUpdateCompany={handleUpdateCompany}
             />
           )}
@@ -1023,6 +1098,19 @@ function DealFlowWorkspace() {
         match={connectingMatch}
         onClose={() => setConnectingMatch(null)}
         onSend={handleSendConnection}
+      />
+
+      {/* First-Time Registration Guided Onboarding Wizard */}
+      <OnboardingWizardModal
+        open={onboardingOpen}
+        userDisplayName={user?.displayName ?? null}
+        userEmail={user?.email ?? null}
+        onCreateCompany={handleCreateCompany}
+        onSaveFirstListing={(payload, companyId, companyState) =>
+          handleSaveIntake(payload, companyId, companyState)
+        }
+        onComplete={handleCompleteOnboarding}
+        onSkip={handleDismissOnboarding}
       />
 
       {/* Toast Notification */}

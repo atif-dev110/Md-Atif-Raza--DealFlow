@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Building2, CheckCircle2, Loader2, ShieldCheck, UserCheck, X, XCircle } from 'lucide-react';
+import ColorBends from './core/ColorBends';
 import { TextLoop } from './core/text-loop';
+import { DealFlowProcessSection } from './DealFlowProcessSection';
 
 interface AuthGateProps {
   onSignInWithGoogle: () => Promise<void>;
@@ -44,25 +46,25 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   }, [authModalMode]);
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-hidden">
-      <header className="sticky top-0 z-30 w-full px-3 sm:px-6 pt-3 sm:pt-4">
+    <div className="min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] flex flex-col overflow-x-clip">
+      <header className="fixed top-0 left-0 right-0 z-30 w-full px-3 sm:px-6 pt-3 sm:pt-4">
         <div
           className={`max-w-6xl mx-auto px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-full border flex items-center justify-between gap-2 sm:gap-6 transition-all duration-300 ${
             isScrolled
-              ? 'bg-white border-[#E2E8F0] text-[#09090B] shadow-md shadow-black/5'
-              : 'bg-[#09090B] border-white/10 text-white shadow-lg shadow-black/15'
+              ? 'bg-[#09090B] border-white/10 text-white shadow-lg shadow-black/15'
+              : 'bg-white border-[#E2E8F0] text-[#09090B] shadow-md shadow-black/15'
           }`}
         >
           <span
             className={`text-sm sm:text-base font-bold tracking-[0.14em] sm:tracking-[0.16em] uppercase font-display whitespace-nowrap shrink-0 transition-colors duration-300 ${
-              isScrolled ? 'text-[#09090B]' : 'text-white'
+              isScrolled ? 'text-white' : 'text-[#09090B]'
             }`}
           >
             DealFlow
           </span>
           <span
             className={`hidden md:inline text-sm whitespace-nowrap shrink-0 transition-colors duration-300 ${
-              isScrolled ? 'text-[#334155]' : 'text-white/80'
+              isScrolled ? 'text-white/80' : 'text-[#334155]'
             }`}
           >
             Two-sided B2B matchmaking · 100 verified sample profiles
@@ -74,8 +76,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               disabled={loading}
               className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-full border disabled:opacity-60 transition-colors duration-300 whitespace-nowrap shrink-0 cursor-pointer ${
                 isScrolled
-                  ? 'border-[#CBD5E1] text-[#09090B] hover:bg-[#F8FAFC]'
-                  : 'border-white/25 text-white hover:bg-white/10'
+                  ? 'border-white/25 text-white hover:bg-white/10'
+                  : 'border-[#CBD5E1] text-[#09090B] hover:bg-[#F8FAFC]'
               }`}
             >
               Sign In
@@ -86,8 +88,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               disabled={loading}
               className={`px-3.5 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-full disabled:opacity-60 transition-colors duration-300 whitespace-nowrap shrink-0 cursor-pointer ${
                 isScrolled
-                  ? 'bg-[#1C1917] text-white hover:bg-black'
-                  : 'bg-[#FAF9F5] text-[#09090B] hover:bg-white'
+                  ? 'bg-[#FAF9F5] text-[#09090B] hover:bg-white'
+                  : 'bg-[#1C1917] text-white hover:bg-black'
               }`}
             >
               {loading ? 'Signing in...' : 'Get Started'}
@@ -96,49 +98,82 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      {/* Full-Screen Hero Section (ColorBends Background + Headline Only) */}
+      <section className="relative h-[100dvh] min-h-[560px] w-full bg-[#09090B] overflow-hidden flex items-center justify-center px-6">
+        <div className="absolute inset-0 w-full h-full">
+          <ColorBends
+            colors={['#ff5c7a', '#8a5cff', '#00ffd1']}
+            rotation={90}
+            speed={0.2}
+            scale={1}
+            frequency={1}
+            warpStrength={1}
+            mouseInfluence={1}
+            noise={0.15}
+            parallax={0.5}
+            iterations={1}
+            intensity={1.5}
+            bandWidth={6}
+            transparent
+            color="#3b82f6"
+          />
+        </div>
+        <div
+          className="pointer-events-none absolute inset-0 bg-[#09090B]/25"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 max-w-5xl mx-auto text-center pointer-events-none">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.12] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
+            <TextLoop
+              className="overflow-y-clip text-[#00ffd1] align-bottom"
+              transition={{
+                type: 'spring',
+                stiffness: 900,
+                damping: 80,
+                mass: 10,
+              }}
+              variants={{
+                initial: {
+                  y: 20,
+                  rotateX: 90,
+                  opacity: 0,
+                  filter: 'blur(4px)',
+                },
+                animate: {
+                  y: 0,
+                  rotateX: 0,
+                  opacity: 1,
+                  filter: 'blur(0px)',
+                },
+                exit: {
+                  y: -20,
+                  rotateX: -90,
+                  opacity: 0,
+                  filter: 'blur(4px)',
+                },
+              }}
+            >
+              <span>Buyer</span>
+              <span>Seller</span>
+              <span>Deals</span>
+            </TextLoop>{' '}
+            for your B2B business at one place.
+          </h1>
+        </div>
+      </section>
+
+      {/* Dynamic 7-Step DealFlow Process Bar */}
+      <DealFlowProcessSection />
+
+      {/* Below-the-Fold Platform Overview & Live Match Preview */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         <div className="lg:col-span-6 space-y-6 sm:space-y-8 min-w-0">
           <div className="space-y-4">
             <p className="text-sm font-medium text-[#1D4ED8]">
               Tinder for Business
             </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight leading-[1.15] text-[#0F172A]">
-              <TextLoop
-                className="overflow-y-clip text-[#1D4ED8] align-bottom"
-                transition={{
-                  type: 'spring',
-                  stiffness: 900,
-                  damping: 80,
-                  mass: 10,
-                }}
-                variants={{
-                  initial: {
-                    y: 20,
-                    rotateX: 90,
-                    opacity: 0,
-                    filter: 'blur(4px)',
-                  },
-                  animate: {
-                    y: 0,
-                    rotateX: 0,
-                    opacity: 1,
-                    filter: 'blur(0px)',
-                  },
-                  exit: {
-                    y: -20,
-                    rotateX: -90,
-                    opacity: 0,
-                    filter: 'blur(4px)',
-                  },
-                }}
-              >
-                <span>Buyer</span>
-                <span>Seller</span>
-                <span>Deals</span>
-              </TextLoop>{' '}
-              for your B2B business at one place.
-            </h1>
-            <p className="text-base text-[#475569] leading-relaxed max-w-xl">
+            <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-xl">
               Describe what your company needs or offers in plain language. DealFlow structures your
               commercial terms, enforces hard constraints like FSSAI certification, delivery region,
               and minimum order quantity, and explains every match before you connect.
